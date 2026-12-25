@@ -312,9 +312,9 @@ struct EntryDetailView: View {
                     .font(.title3).foregroundStyle(entry.meaning.isEmpty ? .orange : .primary)
             }
             HStack(spacing: 8) {
-                TagView(entry.domain)
-                if !entry.pos.isEmpty { TagView(entry.pos) }
-                ForEach(entry.tags, id: \.self) { TagView($0) }
+                TagView(text: entry.domain)
+                if !entry.pos.isEmpty { TagView(text: entry.pos) }
+                ForEach(entry.tags, id: \.self) { TagView(text: $0) }
             }
             Button {
                 Task { await lookup() }
