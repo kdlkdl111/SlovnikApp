@@ -34,7 +34,19 @@ GitHub 的 macOS 托管 runner 预装完整 Xcode 与 iOS SDK，等于一台远�
 3. 需要手动重跑或切换模式时：仓库 → **Actions** → 左侧 **Build Slovnik IPA** → **Run workflow**：
    - `build_mode` 选 `unsigned`（默认，零门槛）或 `signed`；
    - 需要模拟器版可勾选 `include_simulator`。
-4. macOS runner 通常需要排队（实测约 10 分钟），加上编译共约 10–20 分钟。在该次运行页面底部 **Artifacts** 下载 `SlovnikApp-unsigned-<编号>.zip`，解压得到 `SlovnikApp-unsigned.ipa`。若失败，运行页面的 **Annotations** 会直接给出 xcodebuild 的具体错误行。
+4. 工作流使用 `macos-15-intel`：arm64 runner（`macos-15`）在公开仓库常因容量排队 15 分钟后仍分配不到机器，Intel runner 实测约 2 分钟完成编译。在成功的运行页面底部 **Artifacts** 下载 `SlovnikApp-unsigned-<编号>.zip`（约 600 KB），解压得到 `SlovnikApp-unsigned.ipa`。**下载 Artifact 需要浏览器已登录 GitHub**，匿名请求返回 404。
+5. 若失败，运行页面的 **Annotations** 会直接给出全部 xcodebuild 错误行（工作流已把 `build.log` 中的 `: error:` 行写成公开注解并附 Step Summary）。
+
+### 已验证的编译结果
+
+2026-12-25 在 `kdlkdl111/SlovnikApp` 上以 Xcode 16.4 / `macos-15-intel` 完整编译通过，产物 `SlovnikApp-unsigned-8`（sha256 `8d043b6e…`，600 KB）。过程中修复的实际缺陷：
+
+- `-derivedDataPath` 与 `-target` 不兼容（xcodebuild 要求同时给出 `-scheme`）→ 改用 `SYMROOT`/`OBJROOT`。
+- `@StateObject` 的 wrappedValue 不可重新赋值 → 为 `CaptureDraft` 增加 `reset()`。
+- SwiftData 模型不适用 `@ObservedObject` → 改 `@Bindable`。
+- `InsightsView` 单个 ViewBuilder 表达式过大导致类型检查超时，且把计算属性 `activityDates` 误当函数调用 → 拆分为 5 个视图属性并修正。
+- `ReviewView.gradeButton` 内引用了作用域外的 `e` → 改用 `current?`。
+- `TagView(text:)`、`DetailBlock(title:content:)` 参数标签不一致 → 统一调用。
 5. 在 Windows 或 Mac 上安装 **Sideloadly**（或 **AltStore + AltServer**），用数据线连接 iPhone：
    - 填入你的免费 Apple ID；
    - 拖入 `.ipa`，点击 Start；
