@@ -23,17 +23,16 @@ GitHub 的 macOS 托管 runner 预装完整 Xcode 与 iOS SDK，等于一台远�
 
 ### 步骤
 
-1. 在 github.com 新建空仓库（例如 `SlovnikApp`），设为 **Public**（私有仓库 macOS runner 分钟数按 10 倍计费）。
-2. 把本 `ios/` 目录下的**全部内容**（含 `.github/` 隐藏目录）推上去：
+1. 在 https://github.com/new 新建空仓库 `SlovnikApp`，设为 **Public**（私有仓库 macOS runner 分钟数按 10 倍计费），**不要**勾选初始化 README / .gitignore / License。
+2. 推送本 `ios/` 目录（已初始化好本地 Git 仓库，含 `.github/` 隐藏目录、remote 与两个提交）：
    ```bash
    cd ios
-   git init && git add -A && git commit -m "SlovnikApp"
-   git remote add origin https://github.com/<你的用户名>/SlovnikApp.git
-   git push -u origin main
+   bash scripts/push-to-github.sh
    ```
+   该脚本用本机已认证的 SSH key 推送；推送完成即 **自动触发** 云编译，无需 token、无需在网页点击。
    > 若把整个解压目录作为仓库根也可以，工作流会自动探测 `ios/SlovnikApp.xcodeproj`。
-3. 打开仓库 → **Actions** → 左侧 **Build Slovnik IPA** → **Run workflow**：
-   - `build_mode` 选 `unsigned`（默认，零门槛）；
+3. 需要手动重跑或切换模式时：仓库 → **Actions** → 左侧 **Build Slovnik IPA** → **Run workflow**：
+   - `build_mode` 选 `unsigned`（默认，零门槛）或 `signed`；
    - 需要模拟器版可勾选 `include_simulator`。
 4. 约 5–12 分钟后，在该次运行页面底部 **Artifacts** 下载 `SlovnikApp-unsigned-<编号>.zip`，解压得到 `SlovnikApp-unsigned.ipa`。
 5. 在 Windows 或 Mac 上安装 **Sideloadly**（或 **AltStore + AltServer**），用数据线连接 iPhone：
