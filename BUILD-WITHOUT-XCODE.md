@@ -34,7 +34,7 @@ GitHub 的 macOS 托管 runner 预装完整 Xcode 与 iOS SDK，等于一台远�
 3. 需要手动重跑或切换模式时：仓库 → **Actions** → 左侧 **Build Slovnik IPA** → **Run workflow**：
    - `build_mode` 选 `unsigned`（默认，零门槛）或 `signed`；
    - 需要模拟器版可勾选 `include_simulator`。
-4. 约 5–12 分钟后，在该次运行页面底部 **Artifacts** 下载 `SlovnikApp-unsigned-<编号>.zip`，解压得到 `SlovnikApp-unsigned.ipa`。
+4. macOS runner 通常需要排队（实测约 10 分钟），加上编译共约 10–20 分钟。在该次运行页面底部 **Artifacts** 下载 `SlovnikApp-unsigned-<编号>.zip`，解压得到 `SlovnikApp-unsigned.ipa`。若失败，运行页面的 **Annotations** 会直接给出 xcodebuild 的具体错误行。
 5. 在 Windows 或 Mac 上安装 **Sideloadly**（或 **AltStore + AltServer**），用数据线连接 iPhone：
    - 填入你的免费 Apple ID；
    - 拖入 `.ipa`，点击 Start；
