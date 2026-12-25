@@ -90,7 +90,7 @@ jobs:
           fi
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/
-          (cd out && zip -q -r SlovnikApp-unsigned.ipa Payload)
+          (cd out && zip -q -r -X SlovnikApp-unsigned.ipa Payload)
           echo "产出：SlovnikApp-unsigned.ipa（未签名，需用 Sideloadly / AltStore 用免费 Apple ID 签名后安装）"
 
       # ---------- 模式 B：开发者账号签名（需要 4 个 Secrets） ----------
@@ -168,6 +168,20 @@ jobs:
           cp -R "$SIM" out/
           (cd out && zip -q -r SlovnikApp-simulator.zip SlovnikApp.app)
 
+      # 打包后自检：把「产物结构正确、问题只可能在签名环节」变成可验证结论。
+      - name: Verify IPA structure
+        working-directory: ${{ steps.proj.outputs.root }}
+        run: |
+          set -e
+          for IPA in out/*.ipa; do
+            [ -f "$IPA" ] || continue
+            NAME="$(basename "$IPA" .ipa)"
+            bash scripts/check-ipa.sh "$IPA" | tee "/tmp/$NAME-check.txt"
+            echo "### $NAME 体检结论" >> "$GITHUB_STEP_SUMMARY"
+            sed -n '/=== 结论 ===/,$p' "/tmp/$NAME-check.txt" >> "$GITHUB_STEP_SUMMARY"
+            cp "/tmp/$NAME-check.txt" "out/$NAME-check.txt"
+          done
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -175,5 +189,6 @@ jobs:
           path: |
             ${{ steps.proj.outputs.root }}/out/*.ipa
             ${{ steps.proj.outputs.root }}/out/*.zip
+            ${{ steps.proj.outputs.root }}/out/*-check.txt
           if-no-files-found: error
           retention-days: 30

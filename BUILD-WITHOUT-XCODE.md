@@ -47,13 +47,43 @@ GitHub 的 macOS 托管 runner 预装完整 Xcode 与 iOS SDK，等于一台远�
 - `InsightsView` 单个 ViewBuilder 表达式过大导致类型检查超时，且把计算属性 `activityDates` 误当函数调用 → 拆分为 5 个视图属性并修正。
 - `ReviewView.gradeButton` 内引用了作用域外的 `e` → 改用 `current?`。
 - `TagView(text:)`、`DetailBlock(title:content:)` 参数标签不一致 → 统一调用。
-5. 在 Windows 或 Mac 上安装 **Sideloadly**（或 **AltStore + AltServer**），用数据线连接 iPhone：
-   - 填入你的免费 Apple ID；
-   - 拖入 `.ipa`，点击 Start；
-   - iPhone 上首次需在「设置 → 通用 → VPN 与设备管理」信任该开发者。
-6. 完成。桌面出现 Словник 图标，联网查词由 App 内 `URLSession` 直连数据源，不依赖任何后台服务。
+
+工作流每次打包后会运行 `scripts/check-ipa.sh` 做结构自检，结论写入运行页 Step Summary，并附 `<包名>-check.txt` 到 Artifact。
+
+### 侧载安装（不可跳过的步骤）
+
+未签名 `.ipa` **不能直接安装**。iOS 在安装时会校验 Apple 签名，只有 Sideloadly / AltStore / Xcode 用你的 Apple ID 补签后才能通过。
+
+1. 在 Windows 或 Mac 上安装 **Sideloadly**（https://sideloadly.io，或 **AltStore + AltServer**），用数据线连接 iPhone 并解锁、点「信任此电脑」。
+2. 填入你的**免费 Apple ID**，把 `.ipa` 拖入 Sideloadly，点击 **Start**。工具会自动注册设备 UDID、生成描述文件、重签并直接安装到手机。
+3. 首次打开前，在 iPhone「设置 → 通用 → VPN 与设备管理」中信任该开发者。
+4. 完成。桌面出现 Словник 图标；联网查词由 App 内 `URLSession` 直连数据源，不依赖任何后台服务。
 
 > 免费 Apple ID 签名有效期 7 天。Sideloadly 开启自动续签、或 AltStore 在同一 Wi-Fi 下后台刷新，即可长期免手动干预。
+
+### 安装失败：无法验证其完整性
+
+这条报错（英文 *Unable to install because its integrity could not be verified*）的含义是**安装时签名校验失败**，不等于文件损坏。先运行体检脚本定位：
+
+```bash
+cd ios && bash scripts/check-ipa.sh ~/Downloads/SlovnikApp-unsigned.ipa
+```
+
+脚本会检查 zip 完整性、`Payload/` 结构、Info.plist 关键键、Mach-O 架构、`_CodeSignature` 与 `embedded.mobileprovision`，并给出对应结论。
+
+按概率排序的原因与处置：
+
+| 原因 | 判断方式 | 处置 |
+|---|---|---|
+| 把**未签名 IPA** 直接交给安装器 | 体检结论为「未签名 IPA」 | 用 Sideloadly / AltStore 重签；未签名 IPA 拖进爱思助手、Apple Configurator、TrollStore（巨魔）、轻松签、ESign 等必然报此错 |
+| 手机端工具（巨魔/轻松签/ESign）直接装 | 无电脑、在 iPhone 上操作 | 这类工具需要 CoreTrust 绕过或自带证书签名，普通 unsigned IPA 不适用；改用 Sideloadly（需电脑），或走路径 A 的 PWA |
+| Sideloadly 版本过旧，不支持当前 iOS 大版本 | 签名看似成功但安装被拒 | 升级 Sideloadly 到最新版后重签 |
+| 设备上已有同 Bundle ID、由另一证书签名的残留 App | 之前装过 | 删除旧图标再装；必要时在 Sideloadly 高级选项里换一个 Bundle ID |
+| 证书/描述文件与设备 UDID 不匹配 | 体检显示已签名但 codesign 校验异常 | 重新用 Sideloadly 完整签名一次，不要复用旧的签名产物 |
+| 设备系统低于 iOS 17.0 | 「设置 → 通用 → 关于本机」 | 升级系统；SwiftData 要求 iOS 17+，无法下调部署目标 |
+| Artifact 下载不完整 | 体检第 1 步报 zip 损坏 | 重新从 GitHub 下载（需浏览器已登录） |
+
+**关键结论**：CI 产物结构经自检无误时，问题一定在签名与信任环节，重新编译或重新下载 IPA 不会改变结果。
 
 ### 有付费开发者账号时（路径 D）
 

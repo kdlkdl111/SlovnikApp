@@ -35,7 +35,7 @@ if [ ! -d "$APP" ]; then echo "错误：未生成 .app"; exit 1; fi
 mkdir -p out/Payload
 rm -rf out/Payload/SlovnikApp.app
 cp -R "$APP" out/Payload/
-(cd out && zip -q -r SlovnikApp-unsigned.ipa Payload)
+(cd out && zip -q -r -X SlovnikApp-unsigned.ipa Payload)
 
 echo ""
 echo "完成：$ROOT/out/SlovnikApp-unsigned.ipa"
