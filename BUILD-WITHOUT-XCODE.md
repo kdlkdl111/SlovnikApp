@@ -85,6 +85,39 @@ cd ios && bash scripts/check-ipa.sh ~/Downloads/SlovnikApp-unsigned.ipa
 
 **关键结论**：CI 产物结构经自检无误时，问题一定在签名与信任环节，重新编译或重新下载 IPA 不会改变结果。
 
+#### 官网打不开时：官方下载入口
+
+`sideloadly.io` 由 Cloudflare 承载，2026-12-25 实测本机 `HTTP 200` 可达。若你的网络打不开，按优先级使用官方入口（**不要用第三方"镜像/破解版"聚合站**）：
+
+| 入口 | 地址 |
+|---|---|
+| 官方 GitHub 下载仓库（推荐，含全部直链） | https://github.com/SideloadlyiOS/Sideloadly-Download |
+| Windows 64 位安装包直链 | https://sideloadly.io/SideloadlySetup64.exe |
+| macOS 安装包直链 | https://sideloadly.io/SideloadlySetup.dmg |
+| winget / Scoop | `winget install iOSGods.Sideloadly`；`scoop install winapps/sideloadly` |
+
+直链实测返回 `200`（文件约 50 MB / 40 MB）。若网页能开但点下载无效，多半是广告拦截插件挡住了下载页的验证框；换 DNS（如 1.1.1.1）、关拦截插件，或把链接复制到电脑浏览器打开。
+
+#### Sideloadly 已装且仍报此错：按顺序执行
+
+先确认一个常被误解的点：**「设置 → 通用 → VPN 与设备管理 → 信任开发者」对这条报错无效**。这条报错发生在**安装阶段**，App 根本没装上，此时没有可信任的证书条目；信任只在安装成功后首次打开时才有意义。同理「开发者模式」也救不了安装阶段。
+
+1. **升到 v0.80.0 或更新**。当前最新版 v0.80.0 用 Rust 重写核心，修复了 2FA 登录、Apple 破坏 Xcode client identity 导致的登录失败、iTunes Anisette 的 503，并新增 IPA 预检（架构 / dylib 问题会在安装失败时给出告警）。旧版在 2026 年的 Apple 服务端策略下大概率直接签不出有效描述文件。
+2. **检查 anisette 设置**：Advanced Options 里先试 **Local / Fake Anisette**，再试 Remote。2026-09 起 Apple 拒绝以 Xcode 名义发来的请求，2026-11-20 起拒绝标记为 `macOS;` 的身份，默认 `ani.sidestore.io` 已在被拒之列。换服务器后重置 `adi.pb` 再重新登录；报 503 是 Apple 限流，等 5–15 分钟，不要连点。Windows 还可清理 `C:\ProgramData\Apple Computer\iTunes\adi` 后重试。
+3. **Windows 必须用非商店版 iTunes + iCloud**：若 iTunes 来自 Microsoft Store，先卸载，改从 Apple 官网下载独立安装包，连接设备并在 iTunes 里点一次「信任」，重启电脑后再开 Sideloadly。商店版会导致 `NP_E_CONN_FAILED`、`AFC_E_MUX_ERROR` 或签名产出无效。
+4. **把签名结果拿出来看**：Sideloadly 的 **Export** 可导出已签名 IPA，对本工程的体检脚本跑一次：
+   ```bash
+   bash scripts/check-ipa.sh ~/Downloads/SlovnikApp-signed-by-sideloadly.ipa
+   ```
+   - 若结论是「未签名 IPA」→ Sideloadly 根本没签成功，问题在第 1–3 步（登录 / anisette / iTunes）；
+   - 若结论是「已签名 IPA」且 `codesign --verify` 通过 → 签名没问题，转向设备侧：UDID 登记、日期时间、3 App 上限；
+   - 若 `codesign --verify` 失败 → 签名产物损坏，换最新 Sideloadly 重签。
+5. **设备侧三项**：设置 → 通用 → 日期与时间 → 打开「自动设置」（时钟不准会让有效证书被判为过期）；关闭可能拦截 `https://ppq.apple.com` 的 VPN / DNS 过滤；删除主屏幕上灰色或半安装的图标。免费账号同时最多 **3 个**侧载 App、每 7 天最多 **10 个 App ID**，超限时新安装会失败。
+6. **要详细错误码**（可选）：在 Mac 上 `brew install libimobiledevice usbmuxd` 后执行 `ideviceinstaller -i <已签名.ipa>`，会比 iPhone 弹窗给出更具体的拒绝原因（profile / entitlements / 文件）。
+7. **仍然失败**：改用 **AltStore + AltServer** 或 **SideStore** 作为第二套签名工具；若两者都失败，说明是该 Apple ID / 设备组合被 Apple 侧限制，换一个专门注册的免费 Apple ID（不要用主号）再试。
+
+> 补充：若你有付费开发者账号（$99/年），直接走本文件「路径 D」的 `build_mode = signed`，CI 产出**已签名** IPA，可用 Finder / Apple Configurator 直接安装，完全绕开 Sideloadly、anisette 与 7 天限制。
+
 ### 有付费开发者账号时（路径 D）
 
 在仓库 **Settings → Secrets and variables → Actions** 添加 4 个 Secret：
