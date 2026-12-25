@@ -3,6 +3,9 @@ name: Build Slovnik IPA
 # 无需本地 Xcode：GitHub 托管 macOS runner 自带完整 Xcode 与 iOS SDK。
 # 用法：把 ios/ 目录（或整个工作区）推到 GitHub → Actions → Build Slovnik IPA → Run workflow。
 on:
+  # 首次推送即自动开始编译，无需 token 或手动点击；后续改动推送也会重新出包。
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       build_mode:
@@ -52,7 +55,7 @@ jobs:
 
       # ---------- 模式 A：未签名（零门槛，无需任何 Apple 账号） ----------
       - name: Build unsigned device .app
-        if: inputs.build_mode == 'unsigned'
+        if: (inputs.build_mode || 'unsigned') == 'unsigned'
         working-directory: ${{ steps.proj.outputs.root }}
         run: |
           set -e
@@ -74,7 +77,7 @@ jobs:
 
       # ---------- 模式 B：开发者账号签名（需要 4 个 Secrets） ----------
       - name: Import signing assets
-        if: inputs.build_mode == 'signed'
+        if: (inputs.build_mode || 'unsigned') == 'signed'
         env:
           CERT_P12: ${{ secrets.IOS_CERT_P12_BASE64 }}
           CERT_PASS: ${{ secrets.IOS_CERT_PASSWORD }}
@@ -104,7 +107,7 @@ jobs:
           echo "签名资料已导入，profile UUID=$UUID"
 
       - name: Build signed device .app
-        if: inputs.build_mode == 'signed'
+        if: (inputs.build_mode || 'unsigned') == 'signed'
         working-directory: ${{ steps.proj.outputs.root }}
         env:
           TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
@@ -148,7 +151,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: SlovnikApp-${{ inputs.build_mode }}-${{ github.run_number }}
+          name: SlovnikApp-${{ inputs.build_mode || 'unsigned' }}-${{ github.run_number }}
           path: |
             ${{ steps.proj.outputs.root }}/out/*.ipa
             ${{ steps.proj.outputs.root }}/out/*.zip
