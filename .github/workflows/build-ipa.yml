@@ -24,7 +24,8 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    # macos-15 为 arm64，公开仓库常因容量排队超时；Intel runner 分配更快。
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -56,6 +57,7 @@ jobs:
             exit 1
           fi
           grep -E "PRODUCT_BUNDLE_IDENTIFIER|IPHONEOS_DEPLOYMENT_TARGET|SWIFT_VERSION|SDKROOT" settings.txt | head -10
+          echo "::notice::工程解析正常：$(grep -m1 PRODUCT_BUNDLE_IDENTIFIER settings.txt | tr -s ' ')"
 
       # ---------- 模式 A：未签名（零门槛，无需任何 Apple 账号） ----------
       - name: Build unsigned device .app
