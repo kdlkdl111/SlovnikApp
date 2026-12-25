@@ -325,9 +325,9 @@ struct EntryDetailView: View {
             .buttonStyle(.borderedProminent)
             .disabled(loading)
 
-            if !entry.forms.isEmpty { DetailBlock(title: "变格 / 变位 / 重音", body: entry.forms, mono: true) }
-            if !entry.root.isEmpty { DetailBlock(title: "词根", body: entry.root) }
-            if !entry.notes.isEmpty { DetailBlock(title: "笔记", body: entry.notes) }
+            if !entry.forms.isEmpty { DetailBlock(title: "变格 / 变位 / 重音", content: entry.forms, mono: true) }
+            if !entry.root.isEmpty { DetailBlock(title: "词根", content: entry.root) }
+            if !entry.notes.isEmpty { DetailBlock(title: "笔记", content: entry.notes) }
             if !entry.examples.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("例句（\(entry.examples.count)）").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
