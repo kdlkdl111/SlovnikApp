@@ -172,11 +172,12 @@ jobs:
       - name: Verify IPA structure
         working-directory: ${{ steps.proj.outputs.root }}
         run: |
-          set -e
+          set -eo pipefail
           for IPA in out/*.ipa; do
             [ -f "$IPA" ] || continue
             NAME="$(basename "$IPA" .ipa)"
-            bash scripts/check-ipa.sh "$IPA" | tee "/tmp/$NAME-check.txt"
+            bash scripts/check-ipa.sh "$IPA" > "/tmp/$NAME-check.txt"
+            cat "/tmp/$NAME-check.txt"
             echo "### $NAME 体检结论" >> "$GITHUB_STEP_SUMMARY"
             sed -n '/=== 结论 ===/,$p' "/tmp/$NAME-check.txt" >> "$GITHUB_STEP_SUMMARY"
             cp "/tmp/$NAME-check.txt" "out/$NAME-check.txt"
