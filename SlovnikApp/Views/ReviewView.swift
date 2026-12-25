@@ -220,7 +220,7 @@ struct ReviewView: View {
 
     private func gradeButton(_ g: Int, _ title: String, _ color: Color) -> some View {
         Button {
-            e.applyGrade(g)
+            current?.applyGrade(g)
             try? modelContext.save()
             answered += 1
             idx += 1

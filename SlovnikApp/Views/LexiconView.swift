@@ -242,7 +242,7 @@ struct EntryDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var app: AppState
-    @ObservedObject var entry: Entry
+    @Bindable var entry: Entry
 
     @State private var editing = false
     @State private var result: LookupResult?
