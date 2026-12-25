@@ -1,0 +1,99 @@
+# 没有 Xcode，如何把 Словник 装到 iPhone / iPad
+
+## 结论先行
+
+iOS 的编译与签名是两件独立的事：**编译需要 Xcode 工具链**，**安装需要 Apple 签名**。
+本机没有 Xcode 只影响第一件；编译可以移到云端完成，签名可以用免费 Apple ID 由侧载工具完成。
+因此有四条可行路径，按门槛从低到高排列：
+
+| 路径 | 需要 Xcode | 需要 Apple 账号 | 产物 | 主要限制 |
+|---|---|---|---|---|
+| A. PWA 添加到主屏幕 | 否 | 否 | 独立全屏图标与窗口 | 需一个 HTTPS 在线地址；不是 App Store 原生包 |
+| B. GitHub Actions 云编译 + 侧载 | 否（云端有） | 免费 Apple ID | **真·原生 .ipa** | 免费签名 7 天有效，需每 7 天自动续签 |
+| C. 在 Mac 上安装 Xcode | 是（免费安装） | 免费 Apple ID | **真·原生 .ipa** | 下载约 3–5 GB，需 macOS 空间 |
+| D. 付费开发者账号 + 云编译签名 | 否（云端有） | $99/年 | 已签名 .ipa / TestFlight | 年费，签名 1 年有效 |
+
+**若要真正的原生 App 且完全不装 Xcode，选 B。** 工作流已经写进本工程，不需要你写任何编译命令。
+
+---
+
+## 路径 B：GitHub Actions 云端编译（推荐）
+
+GitHub 的 macOS 托管 runner 预装完整 Xcode 与 iOS SDK，等于一台远程 Mac。
+
+### 步骤
+
+1. 在 github.com 新建空仓库（例如 `SlovnikApp`），设为 **Public**（私有仓库 macOS runner 分钟数按 10 倍计费）。
+2. 把本 `ios/` 目录下的**全部内容**（含 `.github/` 隐藏目录）推上去：
+   ```bash
+   cd ios
+   git init && git add -A && git commit -m "SlovnikApp"
+   git remote add origin https://github.com/<你的用户名>/SlovnikApp.git
+   git push -u origin main
+   ```
+   > 若把整个解压目录作为仓库根也可以，工作流会自动探测 `ios/SlovnikApp.xcodeproj`。
+3. 打开仓库 → **Actions** → 左侧 **Build Slovnik IPA** → **Run workflow**：
+   - `build_mode` 选 `unsigned`（默认，零门槛）；
+   - 需要模拟器版可勾选 `include_simulator`。
+4. 约 5–12 分钟后，在该次运行页面底部 **Artifacts** 下载 `SlovnikApp-unsigned-<编号>.zip`，解压得到 `SlovnikApp-unsigned.ipa`。
+5. 在 Windows 或 Mac 上安装 **Sideloadly**（或 **AltStore + AltServer**），用数据线连接 iPhone：
+   - 填入你的免费 Apple ID；
+   - 拖入 `.ipa`，点击 Start；
+   - iPhone 上首次需在「设置 → 通用 → VPN 与设备管理」信任该开发者。
+6. 完成。桌面出现 Словник 图标，联网查词由 App 内 `URLSession` 直连数据源，不依赖任何后台服务。
+
+> 免费 Apple ID 签名有效期 7 天。Sideloadly 开启自动续签、或 AltStore 在同一 Wi-Fi 下后台刷新，即可长期免手动干预。
+
+### 有付费开发者账号时（路径 D）
+
+在仓库 **Settings → Secrets and variables → Actions** 添加 4 个 Secret：
+
+| Secret | 内容 |
+|---|---|
+| `IOS_CERT_P12_BASE64` | `iPhone Distribution` 证书导出为 `.p12` 后 `base64 -i cert.p12` 的输出 |
+| `IOS_CERT_PASSWORD` | 导出 `.p12` 时设置的密码 |
+| `IOS_PROVISION_PROFILE_BASE64` | 对应 `com.slovnik.ios` 的 Ad Hoc / App Store 描述文件的 base64 |
+| `IOS_TEAM_ID` | 开发者账号 Team ID（10 位） |
+
+再以 `build_mode = signed` 运行，直接产出**已签名** `SlovnikApp-signed.ipa`，可用 Finder / Apple Configurator 安装，或上传 TestFlight，无需侧载工具、无 7 天限制。
+
+### 本机已有 Xcode 时
+
+```bash
+cd ios && bash scripts/build-unsigned-ipa.sh
+```
+产出 `ios/out/SlovnikApp-unsigned.ipa`，同样交给 Sideloadly 签名安装。
+
+---
+
+## 路径 A：PWA 添加到主屏幕（零门槛，最快可用）
+
+工作区 `pwa/` 已备好可部署版本：服务端同源提供联网查词代理（规避 Safari 的 CORS 限制），前端带 Web App Manifest、Service Worker 与 Apple 全屏元信息。
+
+在 iPhone Safari 打开部署后的 HTTPS 地址 → **分享 → 添加到主屏幕**，即得到独立图标、无浏览器地址栏的全屏窗口，数据与词库存于本机浏览器。
+这一步不需要 Xcode、不需要 Apple ID、不需要签名；代价是它不是 App Store 原生包，且需要在线地址常驻。
+
+> 当前 `pwa/` 已完成本地改造，尚未发布上线；需要在线地址时再执行发布即可。
+
+---
+
+## 路径 C：安装 Xcode
+
+App Store 搜索 Xcode 免费安装（约 3–5 GB），双击 `SlovnikApp.xcodeproj` → Signing & Capabilities 选择个人 Team → 选真机 → Run。
+这是官方路径，调试最方便，但需要下载体积与磁盘空间。
+
+---
+
+## 路径 E：iPad 上的 Swift Playgrounds（补充，不推荐用于本工程）
+
+Swift Playgrounds 4 可在 iPad 上编译 SwiftUI 应用，但本项目含 13 个 Swift 文件、SwiftData 与自定义资源目录，需重构为 `.swiftpm` 包，且真机分发仍需开发者账号。仅作概念备选。
+
+---
+
+## 关键约束（务必了解）
+
+1. **任何路径都绕不开签名**：iOS 不允许安装未经 Apple 签名的应用。未签名 .ipa 只是"半成品"，必须由 Sideloadly / AltStore / Xcode 用 Apple ID 补签。
+2. **免费签名 7 天，付费签名 1 年**；免费签名同时最多 3 个 App、需真机 UDID 注册（侧载工具自动完成）。
+3. **Bundle ID** 为 `com.slovnik.ios`；若与你的账号下已有 App 冲突，改 `project.pbxproj` 中两处 `PRODUCT_BUNDLE_IDENTIFIER`，并同步更新描述文件。
+4. **最低系统 iOS 17.0**（SwiftData 要求），iPhone / iPad 通用（`TARGETED_DEVICE_FAMILY = 1,2`）。
+5. 云端 runner 的 macOS 版本随 GitHub 更新，工作流已固定 `macos-15` 并自动选择最新 Xcode，避免未来版本漂移导致编译失败。
