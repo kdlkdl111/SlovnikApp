@@ -183,6 +183,15 @@ jobs:
             cp "/tmp/$NAME-check.txt" "out/$NAME-check.txt"
           done
 
+      - name: App Store readiness check
+        working-directory: ${{ steps.proj.outputs.root }}
+        run: |
+          set -eo pipefail
+          bash scripts/check-appstore-readiness.sh > /tmp/appstore-readiness.txt
+          cat /tmp/appstore-readiness.txt
+          cp /tmp/appstore-readiness.txt out/appstore-readiness.txt
+          cat /tmp/appstore-readiness.txt >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -191,5 +200,6 @@ jobs:
             ${{ steps.proj.outputs.root }}/out/*.ipa
             ${{ steps.proj.outputs.root }}/out/*.zip
             ${{ steps.proj.outputs.root }}/out/*-check.txt
+            ${{ steps.proj.outputs.root }}/out/appstore-readiness.txt
           if-no-files-found: error
           retention-days: 30
