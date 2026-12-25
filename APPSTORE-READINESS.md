@@ -1,5 +1,7 @@
 # 上架 App Store：现状、已修复项与待办清单
 
+> **这是最后阶段的文档。** 当前阶段（自用、修改与迭代）见 `LOCAL-ITERATION.md`：只需普通免费 Apple ID 与 AltStore/AltServer，不需要付费账号，也不需要先读本文。
+
 ## 关键结论
 
 **上线 App Store 必须有 Apple Developer Program 付费账号（$99/年）**，这不是可选项：App Store Connect、App Store distribution 描述文件、TestFlight 都绑定付费账号。

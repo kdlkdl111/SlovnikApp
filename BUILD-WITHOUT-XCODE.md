@@ -13,6 +13,8 @@ iOS 的编译与签名是两件独立的事：**编译需要 Xcode 工具链**�
 | C. 在 Mac 上安装 Xcode | 是（免费安装） | 免费 Apple ID | **真·原生 .ipa** | 下载约 3–5 GB，需 macOS 空间 |
 | D. 付费开发者账号 + 云编译签名 | 否（云端有） | $99/年 | 已签名 .ipa / TestFlight | 年费，签名 1 年有效 |
 
+**当前阶段（自用与迭代）请直接看 `LOCAL-ITERATION.md`**：用免费 Apple ID + AltStore/AltServer 安装，边用边改，无需付费账号、无需 Sideloadly。`APPSTORE-READINESS.md` 是最后上架阶段才需要的清单。
+
 **若要真正的原生 App 且完全不装 Xcode，选 B。**
 **若目标是上线 App Store，见 `APPSTORE-READINESS.md`**：上线必需付费开发者账号（$99/年），而付费账号可直接走路径 D 的 `signed` 模式产出**已签名 IPA**，用 Finder / Apple Configurator / Transporter 安装或上传，完全绕开 Sideloadly、anisette 与免费签名 7 天限制。
 
