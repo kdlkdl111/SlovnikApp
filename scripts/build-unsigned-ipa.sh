@@ -16,17 +16,20 @@ fi
 echo "Xcode: $(xcodebuild -version | tr '\n' ' ')"
 echo "工程: $ROOT/SlovnikApp.xcodeproj"
 
+# 注意：xcodebuild 指定 -derivedDataPath 时必须同时有 -scheme；
+# 本工程用 -target，故以 SYMROOT/OBJROOT 指定输出目录。
 xcodebuild -project SlovnikApp.xcodeproj \
   -target SlovnikApp \
   -configuration Release \
   -sdk iphoneos \
-  -derivedDataPath build \
+  -destination 'generic/platform=iOS' \
+  SYMROOT="$PWD/build/Products" \
+  OBJROOT="$PWD/build/Intermediates" \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
-  CODE_SIGN_IDENTITY="" \
   -quiet
 
-APP="build/Build/Products/Release-iphoneos/SlovnikApp.app"
+APP="build/Products/Release-iphoneos/SlovnikApp.app"
 if [ ! -d "$APP" ]; then echo "错误：未生成 .app"; exit 1; fi
 
 mkdir -p out/Payload

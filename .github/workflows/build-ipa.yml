@@ -72,7 +72,8 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
+            SYMROOT="$PWD/build/Products" \
+            OBJROOT="$PWD/build/Intermediates" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             2>&1 | tee build.log
@@ -82,7 +83,7 @@ jobs:
             tail -80 build.log >> "$GITHUB_STEP_SUMMARY"
             exit "$XCE"
           fi
-          APP="build/Build/Products/Release-iphoneos/SlovnikApp.app"
+          APP="build/Products/Release-iphoneos/SlovnikApp.app"
           if [ ! -d "$APP" ]; then
             echo "::error::编译成功但未找到 .app，build.log 尾部：$(tail -20 build.log | tr '\n' ' ')"
             exit 1
@@ -134,13 +135,14 @@ jobs:
             -target SlovnikApp \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build \
+            SYMROOT="$PWD/build/Products" \
+            OBJROOT="$PWD/build/Intermediates" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CODE_SIGN_STYLE=Manual \
             PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" \
             CODE_SIGN_IDENTITY="iPhone Distribution" \
             -quiet
-          APP="build/Build/Products/Release-iphoneos/SlovnikApp.app"
+          APP="build/Products/Release-iphoneos/SlovnikApp.app"
           codesign -vvv --deep --strict "$APP"
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/
@@ -157,10 +159,11 @@ jobs:
             -target SlovnikApp \
             -configuration Debug \
             -sdk iphonesimulator \
-            -derivedDataPath build-sim \
+            SYMROOT="$PWD/build-sim/Products" \
+            OBJROOT="$PWD/build-sim/Intermediates" \
             CODE_SIGNING_ALLOWED=NO \
             -quiet
-          SIM="build-sim/Build/Products/Debug-iphonesimulator/SlovnikApp.app"
+          SIM="build-sim/Products/Debug-iphonesimulator/SlovnikApp.app"
           mkdir -p out
           cp -R "$SIM" out/
           (cd out && zip -q -r SlovnikApp-simulator.zip SlovnikApp.app)
