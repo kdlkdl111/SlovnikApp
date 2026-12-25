@@ -119,6 +119,14 @@ final class CaptureDraft: ObservableObject, Identifiable {
     @Published var tags: String = ""
     @Published var source: String = ""
 
+    /// @StateObject 的 wrappedValue 不可重新赋值，入库后以重置字段的方式清空表单。
+    func reset() {
+        word = ""; meaning = ""; pos = ""
+        domain = WordDomain.general.rawValue
+        forms = ""; root = ""; examples = []
+        notes = ""; tags = ""; source = ""
+    }
+
     func toEntry() -> Entry {
         let e = Entry(
             word: word.trimmingCharacters(in: .whitespacesAndNewlines),

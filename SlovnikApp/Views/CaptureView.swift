@@ -268,7 +268,7 @@ struct CaptureView: View {
         modelContext.insert(draft.toEntry())
         try? modelContext.save()
         app.notify("已入库：\(word)")
-        draft = CaptureDraft()
+        draft.reset()
         result = nil
     }
 
