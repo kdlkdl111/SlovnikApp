@@ -18,7 +18,11 @@
 
 ## 首次安装（一次性）
 
-1. 双击 `tools/AltServer.app` 启动，菜单栏出现 AltServer 图标。
+1. 双击 **`/Applications/AltServer.app`** 启动（已从 `tools/` 安装到官方推荐路径），菜单栏出现 AltServer 图标。
+
+> **macOS 26 Tahoe 特别注意（已实测）**：系统用 **StatusKit** 按「启动该 App 的进程」归因第三方菜单栏项。若从终端 `open -a` 或脚本启动，图标会被归到终端名下；而终端的「允许在菜单栏显示」若关闭，状态项会被**静默拦截**——App 进程在跑、偏好已写、更新已检查，但菜单栏永远不绘制图标，看起来像"双击没反应"。
+> 判定证据：`defaults read com.apple.controlcenter` 中 `HasAttemptedMenuBarWorkflowMigration=1`、`NSStatusItem Visible Item-0..10` 全为 `false`；`CGWindowListCopyWindowInfo` 里没有 AltServer 的状态项窗口。
+> 处置顺序：**① 必须从 Finder 双击启动**（LaunchServices，脱离终端进程树）→ ② 系统设置 → 菜单栏 →「允许在菜单栏显示」打开 AltServer → ③ `killall SystemUIServer` 刷新菜单栏 → ④ 刘海机型腾空间（⌘ 拖动图标靠近时钟、关掉不用的控制中心项，或装 Ice / Hidden Bar）。本工作区已执行 ③ 并把 App 安装到 `/Applications`。
 2. **首次需装 Mail 插件**（提供 anisette 数据）：菜单栏 AltServer → **Install/Update Mail Plug-in**；然后打开「邮件」App → 设置 → 通用 → **管理插件** → 勾选 `AltPlugin` → 重启邮件 App。macOS 较新版本若 AltServer 不提示插件，可跳过。
 3. 数据线连接 iPhone，解锁并点「信任此电脑」。
 4. 菜单栏 AltServer → **Install AltStore** → 选择你的设备 → 输入**免费 Apple ID** 及密码（建议专门注册一个小号，不用主号）。AltStore 会自动装到手机。
